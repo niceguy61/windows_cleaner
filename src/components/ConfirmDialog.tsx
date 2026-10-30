@@ -44,7 +44,7 @@ export function ConfirmDialog({
             className="w-[520px] max-w-[92vw] overflow-hidden rounded-3xl border border-line bg-panel shadow-2xl"
           >
             <div className="border-b border-line px-7 py-6">
-              <h2 className="text-xl font-extrabold text-ink">
+              <h2 className="text-xl font-bold text-ink">
                 👻 {t("confirm.title", { n: ghosts.length })}
               </h2>
               <p className="mt-1 text-sm text-muted">

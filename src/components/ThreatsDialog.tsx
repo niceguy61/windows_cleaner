@@ -52,7 +52,7 @@ export function ThreatsDialog({
                 <ShieldCheck size={20} />
               </span>
               <div>
-                <h2 className="text-lg font-extrabold text-ink">{t("threat.title")}</h2>
+                <h2 className="text-lg font-bold text-ink">{t("threat.title")}</h2>
                 <p className="text-xs text-muted">{t("threat.desc")}</p>
               </div>
             </div>
@@ -83,7 +83,7 @@ export function ThreatsDialog({
                   </span>
                 </span>
               </label>
-              <p className="mt-2 text-[11px] text-faint">
+              <p className="mt-2 text-xs text-faint">
                 {t("threat.heuristicNote")}
               </p>
 
@@ -123,7 +123,7 @@ export function ThreatsDialog({
                         >
                           <div className="flex items-center gap-2">
                             <Bug size={14} className="text-danger" />
-                            <span className="rounded-md bg-void px-1.5 py-0.5 text-[10px] font-bold text-danger">
+                            <span className="rounded-md bg-void px-1.5 py-0.5 text-xs font-bold text-danger">
                               {th.engine}
                             </span>
                             <span className="text-xs font-semibold text-ink">
@@ -132,7 +132,7 @@ export function ThreatsDialog({
                                 : t("threat.suspicious")}
                             </span>
                           </div>
-                          <p className="mt-1.5 truncate font-mono text-[11px] text-faint">
+                          <p className="mt-1.5 truncate font-mono text-xs text-faint">
                             {th.path}
                           </p>
                           <p className="mt-1 text-xs text-danger">{th.detail}</p>

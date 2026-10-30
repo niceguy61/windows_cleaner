@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Radar,
@@ -16,6 +23,7 @@ import {
   Wrench,
   LayoutDashboard,
 } from "lucide-react";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
   DeleteReport,
   DriveInfo,
@@ -39,6 +47,7 @@ import { ThreatsDialog } from "./components/ThreatsDialog";
 import { CvePanel } from "./components/CvePanel";
 import { DevPanel } from "./components/DevPanel";
 import { DashboardPanel } from "./components/DashboardPanel";
+import { CommandPalette, type Command } from "./components/CommandPalette";
 import { I18nContext, translate, useI18n, type Lang } from "./i18n";
 
 type View = "dashboard" | "scan" | "quarantine" | "cve" | "dev" | "settings";
@@ -49,7 +58,7 @@ type SortKey = "risk" | "size" | "name";
 const RISK_ORDER: RiskLevel[] = ["safe", "caution", "danger"];
 
 export default function App() {
-  const [view, setView] = useState<View>("scan");
+  const [view, setView] = useState<View>("dashboard");
   const [stage, setStage] = useState<Stage>("idle");
   const [profile, setProfile] = useState("");
   const [ghosts, setGhosts] = useState<GhostType[]>([]);
@@ -64,6 +73,7 @@ export default function App() {
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
   const [lastSummary, setLastSummary] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [paletteOpen, setPaletteOpen] = useState(false);
 
   const [drives, setDrives] = useState<DriveInfo[]>([]);
   const [appSettings, setAppSettings] = useState<Settings | null>(null);
@@ -84,6 +94,17 @@ export default function App() {
         setSelectedRoots(s.scan_roots);
       })
       .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -213,15 +234,6 @@ export default function App() {
     api.cancelScan().catch(() => {});
   };
 
-  const seedDemo = async () => {
-    try {
-      const items = await api.seedDemo();
-      showToast(`데모 고스트 ${items.length}개를 심었습니다.`);
-    } catch (e) {
-      showToast(`시드 실패: ${String(e)}`);
-    }
-  };
-
   const toggle = (id: string) => {
     setSelected((prev) => {
       const next = new Set(prev);
@@ -283,6 +295,16 @@ export default function App() {
   const t = (key: string, vars?: Record<string, string | number>) =>
     translate(lang, key, vars);
 
+  const commands: Command[] = [
+    { id: "dash", label: t("nav.dashboard"), icon: <LayoutDashboard size={16} />, run: () => setView("dashboard") },
+    { id: "scan", label: t("nav.scan"), icon: <Radar size={16} />, run: () => setView("scan") },
+    { id: "quar", label: t("nav.quarantine"), icon: <Archive size={16} />, run: () => { setView("quarantine"); loadQuarantine(); } },
+    { id: "cve", label: t("nav.cve"), icon: <ShieldAlert size={16} />, run: () => setView("cve") },
+    { id: "dev", label: t("nav.dev"), icon: <Wrench size={16} />, run: () => setView("dev") },
+    { id: "settings", label: t("nav.settings"), icon: <SettingsIcon size={16} />, run: () => setView("settings") },
+    { id: "scan-start", label: t("nav.exorcise"), icon: <Ghost size={16} />, run: () => startScan() },
+  ];
+
   const totalSize = ghosts.reduce((s, g) => s + g.size, 0);
   const selectedSize = selectedGhosts.reduce((s, g) => s + g.size, 0);
 
@@ -305,13 +327,16 @@ export default function App() {
         }}
         profile={profile}
         quarantineCount={quarantine.reduce((s, e) => s + e.item_count, 0)}
-        onScan={startScan}
-        onSeed={seedDemo}
+        onScan={() => setView("scan")}
+        onPalette={() => setPaletteOpen(true)}
       />
 
       <main className="relative flex min-w-0 flex-1 flex-col">
         {view === "dashboard" ? (
-          <DashboardPanel onOpenDev={() => setView("dev")} />
+          <DashboardPanel
+            onNavigate={(v) => setView(v as View)}
+            quarantineCount={quarantine.reduce((s, e) => s + e.item_count, 0)}
+          />
         ) : view === "quarantine" ? (
           <QuarantinePanel
             entries={quarantine}
@@ -518,6 +543,13 @@ export default function App() {
         onClose={() => setThreatOpen(false)}
         onRun={runVirusScan}
       />
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        commands={commands}
+        placeholder={t("cmd.placeholder")}
+      />
     </div>
     </I18nContext.Provider>
   );
@@ -529,14 +561,14 @@ function Sidebar({
   profile,
   quarantineCount,
   onScan,
-  onSeed,
+  onPalette,
 }: {
   view: View;
   onChange: (v: View) => void;
   profile: string;
   quarantineCount: number;
   onScan: () => void;
-  onSeed: () => void;
+  onPalette: () => void;
 }) {
   const { t } = useI18n();
   const items: { key: View; label: string; icon: typeof Radar }[] = [
@@ -551,12 +583,12 @@ function Sidebar({
   return (
     <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-void/60 px-4 py-6">
       <div className="flex items-center gap-3 px-2">
-        <GhostMark size={38} />
+        <GhostMark size={38} float />
         <div className="leading-tight">
-          <p className="text-[15px] font-extrabold tracking-tight text-ink">
+          <p className="text-[15px] font-bold tracking-tight text-ink">
             Ghost<span className="text-gb">Buster</span>
           </p>
-          <p className="text-[10px] uppercase tracking-[0.2em] text-faint">
+          <p className="text-xs uppercase tracking-[0.08em] text-faint">
             Windows Cleaner
           </p>
         </div>
@@ -564,7 +596,7 @@ function Sidebar({
 
       <button
         onClick={onScan}
-        className="mt-7 flex items-center justify-center gap-2 rounded-2xl bg-gb px-4 py-3.5 text-sm font-bold text-white shadow-[0_0_30px_-10px_rgba(255,45,85,0.9)] transition-all hover:bg-gbdark active:scale-[0.98]"
+        className="mt-7 flex items-center justify-center gap-2 rounded-2xl bg-gb px-4 py-3.5 text-sm font-bold text-white shadow-[0_8px_24px_-12px_rgba(255,45,85,0.55)] transition-all hover:bg-gbdark active:scale-[0.98]"
       >
         <Ghost size={18} /> {t("nav.exorcise")}
       </button>
@@ -583,10 +615,10 @@ function Sidebar({
                   : "text-muted hover:bg-panel/60 hover:text-ink"
               }`}
             >
-              <Icon size={18} className={active ? "text-gb" : ""} />
+              <Icon size={18} className={active ? "text-proton" : ""} />
               {it.label}
               {it.key === "quarantine" && quarantineCount > 0 && (
-                <span className="ml-auto rounded-full bg-proton/15 px-2 py-0.5 text-[11px] font-bold text-proton">
+                <span className="ml-auto rounded-full bg-proton/15 px-2 py-0.5 text-xs font-bold text-proton">
                   {quarantineCount}
                 </span>
               )}
@@ -596,21 +628,55 @@ function Sidebar({
       </nav>
 
       <div className="mt-auto rounded-2xl border border-line bg-panel/60 p-3">
-        <p className="text-[10px] font-semibold uppercase tracking-wider text-faint">
+        <p className="text-xs font-semibold uppercase tracking-wider text-faint">
           {t("nav.profile")}
         </p>
-        <p className="mt-1 truncate font-mono text-[11px] text-muted" title={profile}>
+        <p className="mt-1 truncate font-mono text-xs text-muted" title={profile}>
           {profile || "확인 중..."}
         </p>
       </div>
       <button
-        onClick={onSeed}
-        className="mt-3 rounded-xl border border-dashed border-line px-3 py-2 text-[11px] font-medium text-faint transition-colors hover:border-proton/40 hover:text-proton"
-        title={t("nav.seedHint")}
+        onClick={onPalette}
+        className="mt-3 flex items-center justify-between rounded-xl border border-line bg-panel/60 px-3 py-2 text-xs text-faint transition-colors hover:text-ink"
       >
-        {t("nav.seed")}
+        <span>{t("nav.commands")}</span>
+        <kbd className="rounded border border-line px-1.5 py-0.5 text-xs">Ctrl K</kbd>
       </button>
-      <p className="mt-3 text-center text-[10px] text-faint">Kiro Hackathon</p>
+      <div className="mt-3 flex items-center justify-center gap-2">
+        <BadgeLink href="https://build.nvidia.com" title="NVIDIA NIM">
+          <img
+            src="https://www.google.com/s2/favicons?domain=nvidia.com&sz=64"
+            width={16}
+            height={16}
+            className="rounded"
+            alt="NVIDIA"
+          />
+        </BadgeLink>
+        <BadgeLink
+          href="https://build.nvidia.com/deepseek-ai/deepseek-v4_1-flash"
+          title="DeepSeek V4.1 Flash"
+        >
+          <img
+            src="https://www.google.com/s2/favicons?domain=deepseek.com&sz=64"
+            width={16}
+            height={16}
+            className="rounded"
+            alt="DeepSeek"
+          />
+        </BadgeLink>
+        <BadgeLink
+          href="https://github.com/niceguy61/windows_cleaner"
+          title="GitHub"
+        >
+          <img
+            src="https://www.google.com/s2/favicons?domain=github.com&sz=64"
+            width={16}
+            height={16}
+            className="rounded"
+            alt="GitHub"
+          />
+        </BadgeLink>
+      </div>
     </aside>
   );
 }
@@ -654,7 +720,7 @@ function ReviewHeader({
     <div className="border-b border-line bg-bg/80 px-8 py-5 backdrop-blur">
       <div className="flex items-end justify-between">
         <div>
-          <h1 className="flex items-baseline gap-2 text-2xl font-extrabold text-ink">
+          <h1 className="flex items-baseline gap-2 text-2xl font-bold text-ink">
             <span className="text-2xl">👻</span> {t("review.found", { n: count })}
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -697,10 +763,10 @@ function ReviewHeader({
             <button
               key={f.key}
               onClick={() => setFilter(f.key)}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                 filter === f.key
-                  ? "bg-gb text-white"
-                  : "bg-panel text-muted hover:text-ink"
+                  ? "border-proton/30 bg-proton/15 text-proton"
+                  : "border-line bg-panel text-muted hover:text-ink"
               }`}
             >
               {f.label}
@@ -775,7 +841,7 @@ function ActionBar({
       <button
         onClick={onExorcise}
         disabled={selectedCount === 0}
-        className="inline-flex items-center gap-2 rounded-2xl bg-gb px-7 py-3.5 text-base font-bold text-white shadow-[0_0_30px_-10px_rgba(255,45,85,0.9)] transition-all hover:bg-gbdark active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-panel2 disabled:text-faint disabled:shadow-none"
+        className="inline-flex items-center gap-2 rounded-2xl bg-gb px-7 py-3.5 text-base font-bold text-white transition-all hover:bg-gbdark active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-panel2 disabled:text-faint"
       >
         <Ghost size={20} /> {t("action.exorcise")}
       </button>
@@ -798,5 +864,26 @@ function EmptyResult() {
       </h2>
       <p className="mt-2 text-sm text-muted">{t("review.empty.desc")}</p>
     </div>
+  );
+}
+
+function BadgeLink({
+  href,
+  title,
+  children,
+}: {
+  href: string;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      onClick={() => openUrl(href).catch(() => {})}
+      title={title}
+      aria-label={title}
+      className="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-panel/60 text-faint transition-colors hover:border-proton/40 hover:text-ink"
+    >
+      {children}
+    </button>
   );
 }

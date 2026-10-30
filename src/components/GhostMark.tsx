@@ -1,12 +1,14 @@
-import { motion } from "framer-motion";
-
-export function GhostMark({ size = 40 }: { size?: number }) {
+export function GhostMark({
+  size = 40,
+  float = false,
+}: {
+  size?: number;
+  float?: boolean;
+}) {
   return (
-    <motion.div
-      animate={{ y: [0, -4, 0] }}
-      transition={{ duration: 3.5, repeat: Infinity, ease: "easeInOut" }}
+    <div
       style={{ width: size, height: size }}
-      className="relative shrink-0"
+      className={`relative shrink-0 ${float ? "ghost-float" : ""}`}
     >
       <svg viewBox="0 0 64 64" width={size} height={size} aria-hidden>
         <defs>
@@ -39,6 +41,6 @@ export function GhostMark({ size = 40 }: { size?: number }) {
           strokeLinecap="round"
         />
       </svg>
-    </motion.div>
+    </div>
   );
 }

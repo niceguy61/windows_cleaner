@@ -25,21 +25,16 @@ export function IdleHero({
     <div className="flex h-full flex-col items-center justify-center px-8 text-center">
       <div className="relative">
         <div
-          className="absolute inset-0 -z-10 rounded-full opacity-40 blur-3xl"
+          className="absolute inset-0 -z-10 rounded-full opacity-25 blur-3xl"
           style={{
             background:
-              "radial-gradient(circle, rgba(255,45,85,0.55), transparent 65%)",
+              "radial-gradient(circle, rgba(255,45,85,0.5), transparent 65%)",
           }}
-        />
-        <motion.div
-          animate={{ rotate: 360 }}
-          transition={{ duration: 18, repeat: Infinity, ease: "linear" }}
-          className="absolute -inset-10 -z-10 rounded-full border border-dashed border-line"
         />
         <GhostMark size={128} />
       </div>
 
-      <h1 className="mt-10 text-4xl font-extrabold tracking-tight text-ink">
+      <h1 className="mt-10 text-4xl font-bold tracking-tight text-ink">
         {t("idle.title")}{" "}
         <span className="text-gb">{t("idle.titleGhost")}</span>
         {t("idle.title2")}
@@ -54,7 +49,7 @@ export function IdleHero({
       </div>
 
       <div className="mt-6 w-full max-w-2xl">
-        <p className="mb-2 text-center text-[11px] font-semibold uppercase tracking-wider text-faint">
+        <p className="mb-2 text-center text-xs font-semibold uppercase tracking-wider text-faint">
           {t("idle.scope")}
         </p>
         <div className="flex flex-wrap items-center justify-center gap-2">
@@ -87,7 +82,7 @@ export function IdleHero({
           })}
         </div>
         {selectedRoots.length > 0 && (
-          <p className="mt-2 text-center text-[11px] text-amber">
+          <p className="mt-2 text-center text-xs text-amber">
             {t("idle.driveWarn")}
           </p>
         )}
@@ -95,7 +90,7 @@ export function IdleHero({
 
       <button
         onClick={onScan}
-        className="group mt-8 inline-flex items-center gap-3 rounded-2xl bg-gb px-8 py-4 text-lg font-bold text-white shadow-[0_0_40px_-8px_rgba(255,45,85,0.8)] transition-all hover:bg-gbdark hover:shadow-[0_0_60px_-6px_rgba(255,45,85,0.9)] active:scale-[0.98]"
+        className="group mt-8 inline-flex items-center gap-3 rounded-2xl bg-gb px-8 py-4 text-lg font-bold text-white shadow-[0_8px_28px_-12px_rgba(255,45,85,0.55)] transition-all hover:bg-gbdark active:scale-[0.98]"
       >
         <Radar size={22} className="transition-transform group-hover:rotate-90" />
         {t("idle.scan")}
@@ -154,7 +149,7 @@ export function ScanningView({
           </defs>
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className="text-5xl font-extrabold tabular-nums text-ink">
+          <span className="text-5xl font-bold tabular-nums text-ink">
             {pct}
             <span className="text-2xl text-muted">%</span>
           </span>

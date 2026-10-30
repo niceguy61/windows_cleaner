@@ -50,7 +50,7 @@ export function SettingsPanel({
 
   return (
     <div className="flex h-full flex-col overflow-y-auto px-8 py-6">
-      <h1 className="text-2xl font-extrabold text-ink">{t("settings.title")}</h1>
+      <h1 className="text-2xl font-bold text-ink">{t("settings.title")}</h1>
       <p className="mt-1 text-sm text-muted">{t("settings.desc")}</p>
 
       <Section
@@ -81,7 +81,7 @@ export function SettingsPanel({
                       <span className="text-faint">· {d.label}</span>
                     )}
                   </span>
-                  <span className="block text-[11px] text-faint">
+                  <span className="block text-xs text-faint">
                     {formatBytes(d.free)} 여유 / {formatBytes(d.total)}
                   </span>
                 </span>
@@ -129,7 +129,7 @@ export function SettingsPanel({
             <motion.div
               key={ex}
               layout
-              className="flex items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5"
+              className="flex items-center gap-3 rounded-xl border border-line bg-panel2 px-3 py-2.5"
             >
               <span className="truncate font-mono text-xs text-muted">{ex}</span>
               <button
@@ -185,7 +185,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="mt-6 rounded-2xl border border-line bg-panel2/40 p-5">
+    <section className="mt-6 rounded-2xl border border-line bg-panel p-5">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink">
         <span className="text-proton">{icon}</span>
         {title}

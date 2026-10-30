@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   Sparkles,
   Loader2,
+  ChevronDown,
 } from "lucide-react";
 import type { Ghost, GhostKind } from "../types";
 import { RiskBadge, riskAccent } from "./RiskBadge";
@@ -44,6 +45,7 @@ export function GhostCard({
   const Icon = ICONS[ghost.kind] ?? FileArchive;
   const accent = riskAccent(ghost.risk);
 
+  const [detailOpen, setDetailOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiText, setAiText] = useState<string | null>(null);
@@ -73,7 +75,7 @@ export function GhostCard({
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.22 }}
       className={`group relative overflow-hidden rounded-2xl border bg-panel transition-colors ${
-        selected ? "border-gb/70 bg-panel2" : "border-line hover:border-line/80"
+        selected ? "border-proton/50 bg-panel2" : "border-line hover:border-line/80"
       }`}
     >
       <span
@@ -97,13 +99,13 @@ export function GhostCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <p className="truncate font-semibold text-ink">{ghost.name}</p>
-            <span className="shrink-0 rounded-md bg-void px-1.5 py-0.5 text-[10px] font-medium text-faint">
+            <span className="shrink-0 rounded-md bg-void px-1.5 py-0.5 text-xs font-medium text-faint">
               {t(`kind.${ghost.kind}`)}
             </span>
           </div>
           <p className="mt-0.5 truncate text-xs text-muted">{ghost.reason}</p>
           <p
-            className="mt-1 truncate font-mono text-[11px] text-faint"
+            className="mt-1 truncate font-mono text-xs text-faint"
             title={ghost.path}
           >
             {ghost.path}
@@ -115,12 +117,24 @@ export function GhostCard({
             {formatBytes(ghost.size)}
           </span>
           <RiskBadge risk={ghost.risk} compact />
-          <div className="flex items-center gap-1.5 text-[11px] text-faint">
+          <div className="flex items-center gap-1.5 text-xs text-faint">
             {ghost.modified != null && (
               <span title={formatDate(ghost.modified, lang)}>
                 {relativeAge(ghost.modified, lang)}
               </span>
             )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setDetailOpen((v) => !v);
+              }}
+              className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-muted hover:bg-panel2"
+            >
+              <ChevronDown
+                size={13}
+                className={`transition-transform ${detailOpen ? "rotate-180" : ""}`}
+              />
+            </button>
             <button
               onClick={askAi}
               className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-amber hover:bg-amber/10"
@@ -141,6 +155,30 @@ export function GhostCard({
       </div>
 
       <AnimatePresence>
+        {detailOpen && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="overflow-hidden border-t border-line bg-void/30"
+          >
+            <div className="space-y-1 px-5 py-3 text-xs">
+              <p className="text-muted">{ghost.reason}</p>
+              <p className="break-all font-mono text-faint">{ghost.path}</p>
+              <p className="text-faint">
+                {t(`kind.${ghost.kind}`)} ·{" "}
+                {t("ghost.files", { n: ghost.file_count })}
+                {ghost.modified != null
+                  ? ` · ${formatDate(ghost.modified, lang)}`
+                  : ""}
+              </p>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
         {aiOpen && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
@@ -152,7 +190,7 @@ export function GhostCard({
             <div className="flex gap-3 px-5 py-3.5">
               <Sparkles size={16} className="mt-0.5 shrink-0 text-amber" />
               <div className="min-w-0 flex-1 text-sm leading-relaxed">
-                <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-amber">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-amber">
                   {t("ghost.aiTitle")}
                 </p>
                 {aiLoading && (
@@ -178,7 +216,7 @@ function Checkbox({ checked }: { checked: boolean }) {
   return (
     <div
       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border-2 transition-colors ${
-        checked ? "border-gb bg-gb" : "border-line bg-void"
+        checked ? "border-proton bg-proton" : "border-line bg-void"
       }`}
     >
       {checked && (

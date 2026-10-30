@@ -1,5 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   HardDrive,
   History,
@@ -8,6 +7,8 @@ import {
   Trash2,
   ShieldAlert,
   Container,
+  Activity,
+  Archive,
 } from "lucide-react";
 import type { HistoryEvent, SystemStats } from "../types";
 import { api, formatBytes, relativeAge } from "../lib/api";
@@ -52,14 +53,14 @@ function Ring({
           />
         </svg>
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className="text-2xl font-extrabold tabular-nums text-ink">
+          <span className="text-2xl font-bold tabular-nums text-ink">
             {Math.round(pct)}
             <span className="text-sm text-muted">%</span>
           </span>
         </div>
       </div>
       <p className="mt-2 text-sm font-bold text-ink">{label}</p>
-      {sub && <p className="text-[11px] text-faint">{sub}</p>}
+      {sub && <p className="text-xs text-faint">{sub}</p>}
     </div>
   );
 }
@@ -88,9 +89,16 @@ function parseSize(s: string): number {
   return val * (mult[m[2].toUpperCase()] ?? 0);
 }
 
-export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
+export function DashboardPanel({
+  onNavigate,
+  quarantineCount = 0,
+}: {
+  onNavigate?: (view: string) => void;
+  quarantineCount?: number;
+}) {
   const { t, lang } = useI18n();
   const locale = lang === "ko" ? "ko-KR" : "en-US";
+  const [showLive, setShowLive] = useState(false);
   const [stats, setStats] = useState<SystemStats | null>(null);
   const [history, setHistory] = useState<HistoryEvent[]>([]);
   const [reclaim, setReclaim] = useState({ cache: 0, docker: 0 });
@@ -105,11 +113,14 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
       api.systemStats().then(setStats).catch(() => {});
     };
     tick();
-    timer.current = window.setInterval(tick, 1500);
-    loadHistory();
+    timer.current = window.setInterval(tick, showLive ? 1500 : 15000);
     return () => {
       if (timer.current) window.clearInterval(timer.current);
     };
+  }, [showLive]);
+
+  useEffect(() => {
+    loadHistory();
   }, [loadHistory]);
 
   useEffect(() => {
@@ -147,79 +158,122 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
       <div className="border-b border-line px-8 py-5">
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="text-2xl font-extrabold text-ink">{t("dash.title")}</h1>
+            <h1 className="text-2xl font-bold text-ink">{t("dash.title")}</h1>
             <p className="mt-1 text-sm text-muted">{t("dash.desc")}</p>
           </div>
-          <p className="text-[11px] text-faint">
+          <p className="text-xs text-faint">
             {stats ? t("dash.updating") : t("dash.measuring")}
           </p>
         </div>
       </div>
 
       <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6">
-        {/* 정리 가능 용량 */}
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-proton/30 bg-proton/10 p-5">
-          <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-proton">
+        {/* 정리 가능 용량 (3분해) */}
+        <div className="rounded-2xl border border-line bg-panel p-5">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-proton">
               {t("dash.reclaimTotal")}
             </p>
-            <p className="mt-1 text-3xl font-extrabold tabular-nums text-ink">
+            <p className="text-2xl font-bold tabular-nums text-ink">
               {formatBytes(reclaim.cache + reclaim.docker)}
             </p>
           </div>
-          <div className="flex gap-6 text-xs text-muted">
-            <button
-              onClick={onOpenDev}
-              className="group text-left transition-colors hover:text-ink"
-              title="개발 정리로 이동"
-            >
-              {t("dash.devCache")}{" "}
-              <b className="text-base text-ink tabular-nums group-hover:text-proton">
-                {formatBytes(reclaim.cache)}
-              </b>
-              <span className="ml-1 text-proton opacity-0 transition-opacity group-hover:opacity-100">
-                →
-              </span>
-            </button>
-            <span>
-              Docker{" "}
-              <b className="text-base text-ink tabular-nums">
-                {formatBytes(reclaim.docker)}
-              </b>
-            </span>
+          <div className="mt-3 grid grid-cols-3 gap-2">
+            <ReclaimTile
+              label={t("dash.ghost")}
+              value={t("dash.unknown")}
+              muted
+              onClick={() => onNavigate?.("scan")}
+            />
+            <ReclaimTile
+              label={t("dash.devCache")}
+              value={formatBytes(reclaim.cache)}
+              onClick={() => onNavigate?.("dev")}
+            />
+            <ReclaimTile
+              label="Docker"
+              value={formatBytes(reclaim.docker)}
+              onClick={() => onNavigate?.("dev")}
+            />
           </div>
         </div>
 
-        {/* 실시간 상태 */}
-        <div className="grid grid-cols-2 gap-4 rounded-2xl border border-line bg-panel2/40 p-6 md:grid-cols-4">
-          <Ring
-            value={cpu}
-            label="CPU"
-            sub={stats ? t("dash.cores", { n: stats.cpu_count }) : ""}
-            color={ringColor(cpu)}
-          />
-          <Ring
-            value={memPct}
-            label="RAM"
-            sub={stats ? `${formatBytes(stats.mem_used)} / ${formatBytes(stats.mem_total)}` : ""}
-            color={ringColor(memPct)}
-          />
-          <Ring
-            value={gpu ? gpu.util : 0}
-            label="GPU"
-            sub={gpu ? gpu.name : t("dash.noGpu")}
-            color={ringColor(gpu ? gpu.util : 0)}
-          />
-          <Ring
-            value={vramPct}
-            label="VRAM"
-            sub={gpu ? `${formatBytes(gpu.mem_used)} / ${formatBytes(gpu.mem_total)}` : "N/A"}
-            color={ringColor(vramPct)}
-          />
+        {/* 지금 할 일 */}
+        <div className="rounded-2xl border border-line bg-panel p-5">
+          <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-faint">
+            {t("dash.nba")}
+          </p>
+          <div className="space-y-2">
+            <NbaRow
+              icon={<Ghost size={16} />}
+              color="#ff2d55"
+              label={t("dash.nbaScan")}
+              onClick={() => onNavigate?.("scan")}
+            />
+            {(reclaim.cache > 0 || reclaim.docker > 0) && (
+              <NbaRow
+                icon={<Trash2 size={16} />}
+                color="#38bdf8"
+                label={`${t("dash.nbaDev")} · ${formatBytes(reclaim.cache + reclaim.docker)}`}
+                onClick={() => onNavigate?.("dev")}
+              />
+            )}
+            {quarantineCount > 0 && (
+              <NbaRow
+                icon={<Archive size={16} />}
+                color="#fbbf24"
+                label={`${t("dash.nbaQuar")} · ${quarantineCount}`}
+                onClick={() => onNavigate?.("quarantine")}
+              />
+            )}
+          </div>
+        </div>
+
+        {/* 실시간 상태 (접힘) */}
+        <div className="overflow-hidden rounded-2xl border border-line bg-panel">
+          <button
+            onClick={() => setShowLive((v) => !v)}
+            className="flex w-full items-center justify-between px-5 py-4"
+          >
+            <span className="flex items-center gap-2 text-sm font-bold text-ink">
+              <Activity size={16} className="text-proton" /> {t("dash.live")}
+            </span>
+            <span className="text-xs text-muted">
+              {showLive ? t("dash.hide") : t("dash.show")}
+            </span>
+          </button>
+          {showLive && (
+            <div className="grid grid-cols-2 gap-4 border-t border-line p-6 md:grid-cols-4">
+              <Ring
+                value={cpu}
+                label="CPU"
+                sub={stats ? t("dash.cores", { n: stats.cpu_count }) : ""}
+                color={ringColor(cpu)}
+              />
+              <Ring
+                value={memPct}
+                label="RAM"
+                sub={stats ? `${formatBytes(stats.mem_used)} / ${formatBytes(stats.mem_total)}` : ""}
+                color={ringColor(memPct)}
+              />
+              <Ring
+                value={gpu ? gpu.util : 0}
+                label="GPU"
+                sub={gpu ? gpu.name : t("dash.noGpu")}
+                color={ringColor(gpu ? gpu.util : 0)}
+              />
+              <Ring
+                value={vramPct}
+                label="VRAM"
+                sub={gpu ? `${formatBytes(gpu.mem_used)} / ${formatBytes(gpu.mem_total)}` : "N/A"}
+                color={ringColor(vramPct)}
+              />
+            </div>
+          )}
         </div>
 
         {/* 디스크 */}
-        <section className="rounded-2xl border border-line bg-panel2/40 p-5">
+        <section className="rounded-2xl border border-line bg-panel p-5">
           <h2 className="mb-3 flex items-center gap-2 text-sm font-bold text-ink">
             <HardDrive size={16} className="text-proton" /> {t("dash.disks")}
           </h2>
@@ -227,7 +281,7 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
             {(stats?.disks ?? []).map((d) => (
               <div
                 key={d.mount}
-                className="rounded-xl border border-line bg-panel p-3"
+                className="rounded-xl border border-line bg-panel2 p-3"
               >
                 <div className="flex items-center justify-between text-sm">
                   <span className="font-semibold text-ink">
@@ -247,7 +301,7 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
                     }}
                   />
                 </div>
-                <p className="mt-1 text-right text-[11px] text-faint">
+                <p className="mt-1 text-right text-xs text-faint">
                   {t("dash.used", { v: d.used_percent.toFixed(1) })}
                 </p>
               </div>
@@ -256,7 +310,7 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
         </section>
 
         {/* 이력 */}
-        <section className="rounded-2xl border border-line bg-panel2/40 p-5">
+        <section className="rounded-2xl border border-line bg-panel p-5">
           <div className="mb-3 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
               <History size={16} className="text-proton" /> {t("dash.history")}
@@ -283,11 +337,9 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
                 };
                 const Icon = meta.icon;
                 return (
-                  <motion.div
+                  <div
                     key={h.id}
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="flex items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5"
+                    className="flex items-center gap-3 rounded-xl border border-line bg-panel2 px-3 py-2.5"
                   >
                     <span
                       className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -299,7 +351,7 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
                       <p className="truncate text-sm font-semibold text-ink">
                         {h.summary}
                       </p>
-                      <p className="text-[11px] text-faint">
+                      <p className="text-xs text-faint">
                         {t(`history.${h.kind}`)} ·{" "}
                         {relativeAge(h.created_at, lang)} ·{" "}
                         {new Date(h.created_at * 1000).toLocaleString(locale)}
@@ -310,7 +362,7 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
                         +{formatBytes(h.reclaimed)}
                       </span>
                     )}
-                  </motion.div>
+                  </div>
                 );
               })}
             </div>
@@ -318,5 +370,61 @@ export function DashboardPanel({ onOpenDev }: { onOpenDev?: () => void }) {
         </section>
       </div>
     </div>
+  );
+}
+
+function ReclaimTile({
+  label,
+  value,
+  muted,
+  onClick,
+}: {
+  label: string;
+  value: string;
+  muted?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="rounded-xl border border-line bg-panel2 p-3 text-left transition-colors hover:border-proton/40"
+    >
+      <p className="text-xs text-faint">{label}</p>
+      <p
+        className={`mt-0.5 text-base font-bold tabular-nums ${muted ? "text-faint" : "text-ink"}`}
+      >
+        {value}
+      </p>
+    </button>
+  );
+}
+
+function NbaRow({
+  icon,
+  color,
+  label,
+  onClick,
+}: {
+  icon: ReactNode;
+  color: string;
+  label: string;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className="flex w-full items-center gap-3 rounded-xl border border-line bg-panel2 px-3 py-2.5 text-left transition-colors hover:border-proton/40 hover:bg-panel3"
+    >
+      <span
+        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+        style={{ background: `${color}22`, color }}
+      >
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
+        {label}
+      </span>
+      <span className="shrink-0 text-proton">→</span>
+    </button>
   );
 }

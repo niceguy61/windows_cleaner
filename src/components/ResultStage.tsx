@@ -29,7 +29,7 @@ export function ResultStage({
         <CheckCircle2 size={64} className="text-safe" strokeWidth={1.5} />
       </motion.div>
 
-      <h1 className="mt-8 text-4xl font-extrabold tracking-tight text-ink">
+      <h1 className="mt-8 text-4xl font-bold tracking-tight text-ink">
         {report.quarantined ? t("result.done") : t("result.donePermanent")}
       </h1>
 
@@ -70,7 +70,7 @@ export function ResultStage({
       <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
         <button
           onClick={onRescan}
-          className="inline-flex items-center gap-2 rounded-2xl bg-gb px-6 py-3.5 text-base font-bold text-white shadow-[0_0_30px_-10px_rgba(255,45,85,0.8)] transition-all hover:bg-gbdark active:scale-[0.98]"
+          className="inline-flex items-center gap-2 rounded-2xl bg-gb px-6 py-3.5 text-base font-bold text-white transition-all hover:bg-gbdark active:scale-[0.98]"
         >
           <ScanLine size={19} /> {t("result.rescan")}
         </button>
@@ -106,11 +106,11 @@ function Stat({
 }) {
   return (
     <div className="min-w-[128px] rounded-2xl border border-line bg-panel px-5 py-4">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-faint">
+      <p className="text-xs font-medium uppercase tracking-wide text-faint">
         {label}
       </p>
       <p
-        className="mt-1 text-2xl font-extrabold tabular-nums"
+        className="mt-1 text-2xl font-bold tabular-nums"
         style={{ color: accent }}
       >
         {value}

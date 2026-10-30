@@ -24,6 +24,7 @@ import type {
 import { api, formatBytes } from "../lib/api";
 import { LangIcon } from "./LangIcon";
 import { useI18n } from "../i18n";
+import { ConfirmModal } from "./ConfirmModal";
 
 interface Confirm {
   title: string;
@@ -193,16 +194,16 @@ export function DevPanel() {
       <div className="border-b border-line px-8 py-5">
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-extrabold text-ink">
+            <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
               <Wrench size={22} className="text-proton" /> {t("dev.title")}
             </h1>
             <p className="mt-1 text-sm text-muted">{t("dev.desc")}</p>
           </div>
           <div className="rounded-2xl border border-proton/30 bg-proton/10 px-5 py-3 text-right">
-            <p className="text-[11px] font-medium uppercase tracking-wide text-proton">
+            <p className="text-xs font-medium uppercase tracking-wide text-proton">
               {t("dev.reclaimCache")}
             </p>
-            <p className="text-2xl font-extrabold tabular-nums text-ink">
+            <p className="text-2xl font-bold tabular-nums text-ink">
               {scan ? formatBytes(scan.total) : "-"}
             </p>
           </div>
@@ -241,16 +242,16 @@ export function DevPanel() {
               {(scan?.targets ?? []).map((c) => (
                 <div
                   key={c.id}
-                  className="flex items-center gap-3 rounded-xl border border-line bg-panel px-3 py-2.5"
+                  className="flex items-center gap-3 rounded-xl border border-line bg-panel2 px-3 py-2.5"
                 >
                   <input
                     type="checkbox"
                     checked={selected.has(c.id)}
                     disabled={!c.cleanable}
                     onChange={() => toggle(c.id)}
-                    className="h-4 w-4 accent-gb"
+                    className="h-4 w-4 accent-proton"
                   />
-                  <span className="flex w-24 shrink-0 items-center gap-1.5 rounded-md bg-void px-2 py-1 text-[10px] font-bold text-faint">
+                  <span className="flex w-24 shrink-0 items-center gap-1.5 rounded-md bg-void px-2 py-1 text-xs font-bold text-faint">
                     <LangIcon name={c.tool} size={13} />
                     {c.tool}
                   </span>
@@ -258,7 +259,7 @@ export function DevPanel() {
                     <span className="block truncate text-sm font-semibold text-ink">
                       {cacheLabel(c)}
                     </span>
-                    <span className="block truncate font-mono text-[11px] text-faint">
+                    <span className="block truncate font-mono text-xs text-faint">
                       {c.path}
                     </span>
                   </span>
@@ -282,7 +283,7 @@ export function DevPanel() {
                       })
                     }
                     disabled={!c.cleanable || busyId === c.id}
-                    className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-[11px] font-semibold text-muted hover:border-danger/40 hover:text-danger disabled:opacity-40"
+                    className="shrink-0 rounded-lg border border-line px-2.5 py-1.5 text-xs font-semibold text-muted hover:border-danger/40 hover:text-danger disabled:opacity-40"
                   >
                     {busyId === c.id ? (
                       <Loader2 size={12} className="animate-spin" />
@@ -307,7 +308,7 @@ export function DevPanel() {
               >
                 <LangIcon name={tl.name} size={14} />
                 <b className="text-ink">{tl.name}</b>
-                <span className="font-mono text-[10px] text-faint">
+                <span className="font-mono text-xs text-faint">
                   {tl.version}
                 </span>
               </span>
@@ -368,7 +369,7 @@ export function DevPanel() {
                 >
                   <span className="font-mono text-ink">{w.name}</span>
                   <span
-                    className={`ml-auto rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                    className={`ml-auto rounded-md px-2 py-0.5 text-xs font-bold ${
                       w.state.toLowerCase().includes("running")
                         ? "bg-safe/15 text-safe"
                         : "bg-panel2 text-faint"
@@ -397,10 +398,14 @@ export function DevPanel() {
       </AnimatePresence>
 
       <ConfirmModal
-        confirm={confirm}
-        onClose={() => setConfirm(null)}
+        open={confirm !== null}
+        title={confirm?.title ?? ""}
+        body={confirm?.body ?? ""}
         yes={t("dev.yes")}
         no={t("dev.no")}
+        danger={confirm?.danger}
+        onClose={() => setConfirm(null)}
+        onYes={() => confirm?.onYes()}
       />
     </div>
   );
@@ -443,12 +448,12 @@ function DockerBody({
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
         {(df ?? []).map((d) => (
-          <div key={d.Type} className="rounded-xl border border-line bg-panel p-3">
-            <p className="text-[11px] font-semibold text-faint">{d.Type}</p>
-            <p className="mt-0.5 text-lg font-extrabold tabular-nums text-ink">
+          <div key={d.Type} className="rounded-xl border border-line bg-panel2 p-3">
+            <p className="text-xs font-semibold text-faint">{d.Type}</p>
+            <p className="mt-0.5 text-lg font-bold tabular-nums text-ink">
               {d.Size}
             </p>
-            <p className="text-[11px] text-muted">
+            <p className="text-xs text-muted">
               {d.TotalCount} · {d.Reclaimable}
             </p>
           </div>
@@ -481,7 +486,7 @@ function DockerBody({
 
       {images && images.length > 0 && (
         <div className="space-y-1.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-faint">
+          <p className="text-xs font-semibold uppercase tracking-wide text-faint">
             {t("dev.imagesScout")}
           </p>
           {images.map((img) => {
@@ -489,7 +494,7 @@ function DockerBody({
             return (
               <div
                 key={img.id}
-                className="rounded-xl border border-line bg-panel p-3 text-xs"
+                className="rounded-xl border border-line bg-panel2 p-3 text-xs"
               >
                 <div className="flex items-center gap-3">
                   <span className="min-w-0 flex-1 truncate font-mono text-ink">
@@ -536,7 +541,7 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border border-line bg-panel2/40 p-5">
+    <section className="rounded-2xl border border-line bg-panel p-5">
       <div className="mb-3 flex items-center justify-between">
         <h2 className="flex items-center gap-2 text-sm font-bold text-ink">
           <span className="text-proton">{icon}</span>
@@ -549,56 +554,4 @@ function Section({
   );
 }
 
-function ConfirmModal({
-  confirm,
-  onClose,
-  yes,
-  no,
-}: {
-  confirm: Confirm | null;
-  onClose: () => void;
-  yes: string;
-  no: string;
-}) {
-  return (
-    <AnimatePresence>
-      {confirm && (
-        <motion.div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-void/70 backdrop-blur-sm"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96 }}
-            className="w-[460px] max-w-[92vw] rounded-3xl border border-line bg-panel p-6 shadow-2xl"
-          >
-            <h2 className="text-lg font-extrabold text-ink">{confirm.title}</h2>
-            <p className="mt-3 whitespace-pre-wrap text-sm text-muted">
-              {confirm.body}
-            </p>
-            <div className="mt-5 flex justify-end gap-3">
-              <button
-                autoFocus
-                onClick={onClose}
-                className="rounded-xl border border-line bg-panel px-5 py-3 text-sm font-semibold text-muted hover:text-ink"
-              >
-                {no}
-              </button>
-              <button
-                onClick={confirm.onYes}
-                className={`rounded-xl px-6 py-3 text-sm font-bold text-white ${
-                  confirm.danger ? "bg-danger hover:brightness-110" : "bg-gb hover:bg-gbdark"
-                }`}
-              >
-                {yes}
-              </button>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
+

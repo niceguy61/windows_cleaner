@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import {
@@ -18,11 +18,11 @@ import { api } from "../lib/api";
 import { useI18n } from "../i18n";
 
 const SEV: Record<string, string> = {
-  CRITICAL: "border-danger/40 bg-danger/15 text-danger",
-  HIGH: "border-danger/30 bg-danger/10 text-danger",
-  MODERATE: "border-amber/30 bg-amber/10 text-amber",
-  MEDIUM: "border-amber/30 bg-amber/10 text-amber",
-  LOW: "border-line bg-panel text-muted",
+  CRITICAL: "border-transparent bg-danger text-void",
+  HIGH: "border-danger/50 bg-danger/5 text-danger",
+  MODERATE: "border-amber/50 bg-amber/5 text-amber",
+  MEDIUM: "border-amber/50 bg-amber/5 text-amber",
+  LOW: "border-line2 bg-panel2 text-muted",
 };
 
 function sevClass(s: string | null): string {
@@ -63,6 +63,22 @@ function verCmp(a: string, b: string): number {
   return 0;
 }
 
+function sevRank(s: string | null): number {
+  switch (s) {
+    case "CRITICAL":
+      return 4;
+    case "HIGH":
+      return 3;
+    case "MODERATE":
+    case "MEDIUM":
+      return 2;
+    case "LOW":
+      return 1;
+    default:
+      return 0;
+  }
+}
+
 function groupFindings(findings: CveFinding[]): Group[] {
   const map = new Map<string, Group>();
   for (const f of findings) {
@@ -85,12 +101,22 @@ function groupFindings(findings: CveFinding[]): Group[] {
   }
   const groups = [...map.values()];
   for (const g of groups) {
+    g.topSev = g.items.reduce<string | null>(
+      (acc, i) => (sevRank(i.severity) > sevRank(acc) ? i.severity : acc),
+      null,
+    );
     const fixeds = g.items.map((i) => i.fixed).filter((x): x is string => !!x);
     g.recommended = fixeds.reduce<string | null>(
       (acc, v) => (acc === null || verCmp(v, acc) > 0 ? v : acc),
       null,
     );
   }
+  groups.sort(
+    (a, b) =>
+      sevRank(b.topSev) - sevRank(a.topSev) ||
+      (b.recommended ? 1 : 0) - (a.recommended ? 1 : 0) ||
+      b.items.length - a.items.length,
+  );
   return groups;
 }
 
@@ -193,7 +219,7 @@ function FixReportView({ rep }: { rep: FixReport }) {
       {rep.changes.length > 0 && (
         <div className="max-h-40 overflow-y-auto rounded-lg border border-line bg-void/40 p-2">
           {rep.changes.map((c, i) => (
-            <p key={i} className="font-mono text-[11px] text-muted">
+            <p key={i} className="font-mono text-xs text-muted">
               {c.name}: <span className="text-faint">{c.from}</span> →{" "}
               <span className="text-safe">{c.to}</span>
             </p>
@@ -201,12 +227,12 @@ function FixReportView({ rep }: { rep: FixReport }) {
         </div>
       )}
       {rep.added.length > 0 && (
-        <p className="text-[11px] text-safe">
+        <p className="text-xs text-safe">
           {t("cve.added")}: {rep.added.join(", ")}
         </p>
       )}
       {rep.removed.length > 0 && (
-        <p className="text-[11px] text-danger">
+        <p className="text-xs text-danger">
           {t("cve.removed")}: {rep.removed.join(", ")}
         </p>
       )}
@@ -242,15 +268,29 @@ export function CvePanel({
 
   const groups = report ? groupFindings(report.findings) : [];
   const [ecoFilter, setEcoFilter] = useState<string | null>(null);
+  const [sevFilter, setSevFilter] = useState<string | null>(null);
+  const [triage, setTriage] = useState<"all" | "urgent" | "fixable" | "nofix">(
+    "all",
+  );
 
   const ecosystems = useMemo(() => {
     const m = new Map<string, number>();
     for (const g of groups) m.set(g.ecosystem, (m.get(g.ecosystem) ?? 0) + g.items.length);
     return [...m.entries()].map(([eco, count]) => ({ eco, count }));
   }, [groups]);
-  const shownGroups = ecoFilter
-    ? groups.filter((g) => g.ecosystem === ecoFilter)
-    : groups;
+
+  const shownGroups = useMemo(() => {
+    let sg = groups;
+    if (ecoFilter) sg = sg.filter((g) => g.ecosystem === ecoFilter);
+    if (sevFilter) sg = sg.filter((g) => g.topSev === sevFilter);
+    if (triage === "urgent")
+      sg = sg.filter(
+        (g) => (g.topSev === "CRITICAL" || g.topSev === "HIGH") && g.recommended,
+      );
+    else if (triage === "fixable") sg = sg.filter((g) => g.recommended);
+    else if (triage === "nofix") sg = sg.filter((g) => !g.recommended);
+    return sg;
+  }, [groups, ecoFilter, sevFilter, triage]);
 
   const [traces, setTraces] = useState<
     Record<string, DepTrace | "loading" | { error: string }>
@@ -265,6 +305,15 @@ export function CvePanel({
   } | null>(null);
   const [fixOpen, setFixOpen] = useState(false);
   const [fixBusy, setFixBusy] = useState(false);
+
+  useEffect(() => {
+    if (!fixOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !fixBusy) setFixOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [fixOpen, fixBusy]);
   const [fixReports, setFixReports] = useState<Record<string, FixReport>>({});
 
   const doTrace = async (g: Group) => {
@@ -342,7 +391,7 @@ export function CvePanel({
       <div className="border-b border-line px-8 py-5">
         <div className="flex items-end justify-between">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-extrabold text-ink">
+            <h1 className="flex items-center gap-2 text-2xl font-bold text-ink">
               <ShieldAlert size={22} className="text-danger" /> {t("cve.title")}
             </h1>
             <p className="mt-1 text-sm text-muted">{t("cve.desc")}</p>
@@ -412,8 +461,47 @@ export function CvePanel({
               </div>
             )}
 
-            {ecosystems.length > 0 && (
+            {report.findings.length > 0 && (
               <div className="mt-5 flex flex-wrap items-center gap-2">
+                {(
+                  [
+                    ["all", t("cve.triage.all")],
+                    ["urgent", t("cve.triage.urgent")],
+                    ["fixable", t("cve.triage.fixable")],
+                    ["nofix", t("cve.triage.nofix")],
+                  ] as const
+                ).map(([k, label]) => (
+                  <button
+                    key={k}
+                    onClick={() => setTriage(k)}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-colors ${
+                      triage === k
+                        ? "border-proton/40 bg-proton/15 text-proton"
+                        : "border-line bg-panel text-muted hover:text-ink"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+                <span className="mx-1 h-4 w-px bg-line" />
+                {["CRITICAL", "HIGH", "MODERATE", "LOW"].map((s) => (
+                  <button
+                    key={s}
+                    onClick={() => setSevFilter(sevFilter === s ? null : s)}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-bold transition-colors ${
+                      sevFilter === s
+                        ? sevClass(s)
+                        : "border-line bg-panel text-muted hover:text-ink"
+                    }`}
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {ecosystems.length > 0 && (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
                   onClick={() => setEcoFilter(null)}
                   className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
@@ -440,7 +528,7 @@ export function CvePanel({
                       <EcosystemIcon eco={eco} />
                       {m.label}
                       <span
-                        className="rounded-full px-1.5 text-[10px] font-bold"
+                        className="rounded-full px-1.5 text-xs font-bold"
                         style={{ background: `${m.color}22`, color: m.color }}
                       >
                         {count}
@@ -472,31 +560,31 @@ export function CvePanel({
                             {g.version}
                           </span>
                         </p>
-                        <p className="truncate text-[11px] text-faint">
+                        <p className="truncate text-xs text-faint">
                           {g.ecosystem} · {g.manifest}
                         </p>
                         {g.recommended && (
-                          <p className="mt-0.5 text-[11px] font-semibold text-safe">
+                          <p className="mt-0.5 text-xs font-semibold text-safe">
                             {t("cve.updateTo", { v: g.recommended })}
                           </p>
                         )}
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-2">
                         <span
-                          className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${sevClass(g.topSev)}`}
+                          className={`rounded-full border px-2.5 py-1 text-xs font-bold ${sevClass(g.topSev)}`}
                         >
                           {g.topSev ?? "UNKNOWN"} · {g.items.length}
                         </span>
                         <div className="flex items-center gap-1.5">
                           <button
                             onClick={() => doTrace(g)}
-                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-proton hover:bg-proton/10"
+                            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-proton hover:bg-proton/10"
                           >
                             <GitBranch size={12} /> {t("cve.trace")}
                           </button>
                           <button
                             onClick={() => openFix(g)}
-                            className="inline-flex items-center gap-1 rounded-md bg-gb px-2 py-0.5 text-[11px] font-bold text-white hover:bg-gbdark"
+                            className="inline-flex items-center gap-1 rounded-md border border-proton/40 bg-proton/15 px-2 py-0.5 text-xs font-bold text-proton hover:bg-proton/25"
                           >
                             <Wand2 size={12} /> {t("cve.patch")}
                           </button>
@@ -521,7 +609,7 @@ export function CvePanel({
                           className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-panel2/50"
                         >
                           <span
-                            className={`mt-0.5 shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold ${sevClass(f.severity)}`}
+                            className={`mt-0.5 shrink-0 rounded-md border px-1.5 py-0.5 text-xs font-bold ${sevClass(f.severity)}`}
                           >
                             {f.severity ?? "?"}
                           </span>
@@ -534,7 +622,7 @@ export function CvePanel({
                               {f.summary || f.vuln_id}
                             </span>
                             {f.fixed && (
-                              <span className="mt-0.5 block text-[11px] font-medium text-safe">
+                              <span className="mt-0.5 block text-xs font-medium text-safe">
                                 {t("cve.fixedIn", { v: f.fixed })}
                               </span>
                             )}
@@ -574,17 +662,20 @@ export function CvePanel({
             exit={{ opacity: 0 }}
           >
             <motion.div
+              role="dialog"
+              aria-modal="true"
+              aria-label={t("cve.confirmTitle")}
               initial={{ opacity: 0, scale: 0.94, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.96 }}
               transition={{ type: "spring", stiffness: 320, damping: 28 }}
-              className="w-[480px] max-w-[92vw] rounded-3xl border border-line bg-panel p-6 shadow-2xl"
+              className="w-[480px] max-w-[92vw] rounded-3xl border border-line bg-panel3 p-6 shadow-2xl"
             >
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber/40 bg-amber/10 text-amber">
                   <AlertTriangle size={20} />
                 </span>
-                <h2 className="text-lg font-extrabold text-ink">
+                <h2 className="text-lg font-bold text-ink">
                   {t("cve.confirmTitle")}
                 </h2>
               </div>
@@ -599,6 +690,7 @@ export function CvePanel({
               </p>
               <div className="mt-5 flex justify-end gap-3">
                 <button
+                  autoFocus
                   onClick={() => setFixOpen(false)}
                   disabled={fixBusy}
                   className="rounded-xl border border-line bg-panel px-5 py-3 text-sm font-semibold text-muted hover:text-ink"
@@ -637,11 +729,11 @@ function Stat({
 }) {
   return (
     <div className="rounded-2xl border border-line bg-panel2/40 px-4 py-3">
-      <p className="text-[11px] font-medium uppercase tracking-wide text-faint">
+      <p className="text-xs font-medium uppercase tracking-wide text-faint">
         {label}
       </p>
       <p
-        className="mt-0.5 text-xl font-extrabold tabular-nums text-ink"
+        className="mt-0.5 text-xl font-bold tabular-nums text-ink"
         style={accent ? { color: accent } : undefined}
       >
         {value}

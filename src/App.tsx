@@ -22,6 +22,8 @@ import {
   X,
   Wrench,
   LayoutDashboard,
+  LayoutGrid,
+  List,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import type {
@@ -38,6 +40,7 @@ import { api, formatBytes, onScanProgress } from "./lib/api";
 import { matchGhost } from "./lib/search";
 import { GhostMark } from "./components/GhostMark";
 import { GhostCard } from "./components/GhostCard";
+import { Treemap } from "./components/Treemap";
 import { IdleHero, ScanningView } from "./components/ScanStage";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { ResultStage } from "./components/ResultStage";
@@ -70,6 +73,7 @@ export default function App() {
   const [filter, setFilter] = useState<Filter>("all");
   const [sort, setSort] = useState<SortKey>("risk");
   const [query, setQuery] = useState("");
+  const [layoutMode, setLayoutMode] = useState<"list" | "map">("list");
   const [quarantine, setQuarantine] = useState<QuarantineEntry[]>([]);
   const [lastSummary, setLastSummary] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -429,6 +433,8 @@ export default function App() {
                   setSort={setSort}
                   query={query}
                   setQuery={setQuery}
+                  layoutMode={layoutMode}
+                  setLayoutMode={setLayoutMode}
                   onSelectSafe={selectAllSafe}
                   onSelectAll={selectAll}
                   onClear={clearAll}
@@ -438,7 +444,7 @@ export default function App() {
                     setThreatOpen(true);
                   }}
                 />
-                <div className="flex-1 space-y-6 overflow-y-auto px-8 py-6">
+                <div className="flex-1 overflow-y-auto px-8 py-6">
                   {ghosts.length === 0 ? (
                     <EmptyResult />
                   ) : visibleGhosts.length === 0 ? (
@@ -451,32 +457,45 @@ export default function App() {
                         {t("review.noResultsHint")}
                       </p>
                     </div>
+                  ) : layoutMode === "map" ? (
+                    <div className="h-full min-h-[420px]">
+                      <Treemap
+                        ghosts={visibleGhosts}
+                        selected={selected}
+                        onToggle={toggle}
+                        onOpen={(p) => api.reveal(p).catch(() => {})}
+                      />
+                    </div>
                   ) : grouped ? (
-                    grouped.map((section) => (
-                      <section key={section.risk}>
-                        <div className="mb-3 flex items-center gap-2">
-                          <RiskDot risk={section.risk} />
-                          <h3 className="text-sm font-bold text-ink">
-                            {t(`risk.${section.risk}`)}
-                          </h3>
-                          <span className="text-xs text-faint">
-                            {section.items.length}개 ·{" "}
-                            {formatBytes(section.items.reduce((s, g) => s + g.size, 0))}
-                          </span>
-                        </div>
-                        <div className="space-y-2.5">
-                          {section.items.map((g) => (
-                            <GhostCard
-                              key={g.id}
-                              ghost={g}
-                              selected={selected.has(g.id)}
-                              onToggle={toggle}
-                              onReveal={(p) => api.reveal(p).catch(() => {})}
-                            />
-                          ))}
-                        </div>
-                      </section>
-                    ))
+                    <div className="space-y-6">
+                      {grouped.map((section) => (
+                        <section key={section.risk}>
+                          <div className="mb-3 flex items-center gap-2">
+                            <RiskDot risk={section.risk} />
+                            <h3 className="text-sm font-bold text-ink">
+                              {t(`risk.${section.risk}`)}
+                            </h3>
+                            <span className="text-xs text-faint">
+                              {section.items.length}개 ·{" "}
+                              {formatBytes(
+                                section.items.reduce((s, g) => s + g.size, 0),
+                              )}
+                            </span>
+                          </div>
+                          <div className="space-y-2.5">
+                            {section.items.map((g) => (
+                              <GhostCard
+                                key={g.id}
+                                ghost={g}
+                                selected={selected.has(g.id)}
+                                onToggle={toggle}
+                                onReveal={(p) => api.reveal(p).catch(() => {})}
+                              />
+                            ))}
+                          </div>
+                        </section>
+                      ))}
+                    </div>
                   ) : (
                     <div className="space-y-2.5">
                       {visibleGhosts.map((g) => (
@@ -700,6 +719,8 @@ function ReviewHeader({
   setSort,
   query,
   setQuery,
+  layoutMode,
+  setLayoutMode,
   onSelectSafe,
   onSelectAll,
   onClear,
@@ -713,6 +734,8 @@ function ReviewHeader({
   setSort: (s: SortKey) => void;
   query: string;
   setQuery: (q: string) => void;
+  layoutMode: "list" | "map";
+  setLayoutMode: (m: "list" | "map") => void;
   onSelectSafe: () => void;
   onSelectAll: () => void;
   onClear: () => void;
@@ -804,6 +827,22 @@ function ReviewHeader({
               {s.label}
             </button>
           ))}
+        </div>
+        <div className="flex items-center gap-1 rounded-lg border border-line bg-panel p-0.5">
+          <button
+            onClick={() => setLayoutMode("list")}
+            title="List"
+            className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${layoutMode === "list" ? "bg-proton/15 text-proton" : "text-faint hover:text-ink"}`}
+          >
+            <List size={15} />
+          </button>
+          <button
+            onClick={() => setLayoutMode("map")}
+            title="Treemap"
+            className={`flex h-7 w-7 items-center justify-center rounded-md transition-colors ${layoutMode === "map" ? "bg-proton/15 text-proton" : "text-faint hover:text-ink"}`}
+          >
+            <LayoutGrid size={15} />
+          </button>
         </div>
       </div>
 

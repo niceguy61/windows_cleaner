@@ -60,6 +60,8 @@ const ko: Dict = {
   "confirm.summary": "합계 {size} · {files}개 파일",
   "confirm.quarantineNote":
     "기본 동작은 삭제가 아니라 격리입니다. 격리함으로 이동되며 언제든 복구할 수 있습니다.",
+  "confirm.preview": "삭제 대상 미리보기",
+  "confirm.dangerWarn": "위험 항목 {n}개가 포함되어 있습니다. 신중히 확인하세요.",
   "confirm.permanent": "영구 삭제 (되돌릴 수 없음)",
   "confirm.permanentHint": "격리함을 건너뛰고 즉시 지웁니다. 신중하게 선택하세요.",
   "confirm.cancel": "취소",
@@ -192,6 +194,9 @@ const ko: Dict = {
   "dev.confirmPruneTitle": "Docker {label} 정리할까요?",
   "dev.confirmPruneBody": "사용하지 않는 항목을 제거합니다. 볼륨(데이터)은 제거하지 않습니다.",
   "dev.cleaned": "캐시 정리를 완료했습니다.",
+  "dev.preview": "정리 대상",
+  "dev.sensitiveWarn":
+    "대용량 재다운로드가 필요한 캐시가 포함되어 있습니다(Cargo/Go 등). 다음 빌드 시 다시 받습니다.",
   "dev.dockerStarted": "Docker가 실행 중입니다.",
   "cache.npm-cache": "npm 캐시",
   "cache.yarn-cache": "Yarn 캐시",
@@ -322,6 +327,8 @@ const en: Dict = {
   "confirm.summary": "Total {size} · {files} files",
   "confirm.quarantineNote":
     "The default is quarantine, not delete. Items move to Quarantine and can be restored anytime.",
+  "confirm.preview": "Items to remove",
+  "confirm.dangerWarn": "{n} risky item(s) included. Please review carefully.",
   "confirm.permanent": "Permanent delete (irreversible)",
   "confirm.permanentHint": "Skips quarantine and deletes immediately. Choose carefully.",
   "confirm.cancel": "Cancel",
@@ -453,6 +460,9 @@ const en: Dict = {
   "dev.confirmPruneTitle": "Prune Docker {label}?",
   "dev.confirmPruneBody": "Removes unused items. Volumes (data) are not removed.",
   "dev.cleaned": "Cache cleanup complete.",
+  "dev.preview": "Items to clean",
+  "dev.sensitiveWarn":
+    "Includes caches that need large re-download (Cargo/Go etc.). They'll be fetched again on next build.",
   "dev.dockerStarted": "Docker is running.",
   "cache.npm-cache": "npm cache",
   "cache.yarn-cache": "Yarn cache",

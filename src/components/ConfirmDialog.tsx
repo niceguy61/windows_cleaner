@@ -22,6 +22,7 @@ export function ConfirmDialog({
   const [permanent, setPermanent] = useState(false);
   const total = ghosts.reduce((s, g) => s + g.size, 0);
   const files = ghosts.reduce((s, g) => s + g.file_count, 0);
+  const dangerCount = ghosts.filter((g) => g.risk === "danger").length;
 
   useEffect(() => {
     if (open) setPermanent(false);
@@ -55,7 +56,36 @@ export function ConfirmDialog({
               </p>
             </div>
 
+            <div className="max-h-44 overflow-y-auto border-b border-line px-7 py-3">
+              <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-faint">
+                {t("confirm.preview")}
+              </p>
+              {ghosts.slice(0, 60).map((g) => (
+                <div key={g.id} className="flex items-center gap-2 py-0.5 text-xs">
+                  <span className="min-w-0 flex-1 truncate text-muted">
+                    {g.name}
+                  </span>
+                  <span className="shrink-0 tabular-nums text-faint">
+                    {formatBytes(g.size)}
+                  </span>
+                </div>
+              ))}
+              {ghosts.length > 60 && (
+                <p className="py-0.5 text-xs text-faint">
+                  +{ghosts.length - 60}…
+                </p>
+              )}
+            </div>
+
             <div className="px-7 py-6">
+              {dangerCount > 0 && (
+                <div className="mb-4 flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger/10 p-4">
+                  <TriangleAlert className="mt-0.5 shrink-0 text-danger" size={20} />
+                  <p className="text-sm leading-relaxed text-danger">
+                    {t("confirm.dangerWarn", { n: dangerCount })}
+                  </p>
+                </div>
+              )}
               <div className="flex items-start gap-3 rounded-2xl border border-safe/25 bg-safe/10 p-4">
                 <ShieldCheck className="mt-0.5 shrink-0 text-safe" size={20} />
                 <p className="text-sm leading-relaxed text-muted">

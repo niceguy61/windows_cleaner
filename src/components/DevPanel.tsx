@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   Server,
   Wrench,
+  TriangleAlert,
 } from "lucide-react";
 import type {
   CacheTarget,
@@ -28,10 +29,19 @@ import { ConfirmModal } from "./ConfirmModal";
 
 interface Confirm {
   title: string;
-  body: string;
+  body: ReactNode;
   danger?: boolean;
   onYes: () => void;
 }
+
+const SENSITIVE = new Set([
+  "cargo-registry",
+  "cargo-git",
+  "go-mod",
+  "nuget-packages",
+  "maven-repo",
+  "gradle-caches",
+]);
 
 export function DevPanel() {
   const { t } = useI18n();
@@ -128,7 +138,29 @@ export function DevPanel() {
   const askCleanSelected = () =>
     setConfirm({
       title: t("dev.confirmCleanAllTitle", { n: selectedTargets.length }),
-      body: t("dev.confirmCleanAllBody", { size: formatBytes(selectedSize) }),
+      body: (
+        <div className="space-y-2">
+          <p>{t("dev.confirmCleanAllBody", { size: formatBytes(selectedSize) })}</p>
+          <div className="max-h-40 overflow-y-auto rounded-lg border border-line bg-panel2 p-2 text-xs">
+            {selectedTargets.map((c) => (
+              <div key={c.id} className="flex items-center gap-2 py-0.5">
+                <span className="min-w-0 flex-1 truncate text-muted">
+                  {cacheLabel(c)}
+                </span>
+                <span className="shrink-0 tabular-nums text-faint">
+                  {formatBytes(c.size)}
+                </span>
+              </div>
+            ))}
+          </div>
+          {selectedTargets.some((c) => SENSITIVE.has(c.id)) && (
+            <p className="flex items-start gap-1.5 text-xs text-amber">
+              <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+              {t("dev.sensitiveWarn")}
+            </p>
+          )}
+        </div>
+      ),
       onYes: () => {
         const ids = selectedTargets.map((x) => x.id);
         setConfirm(null);
@@ -272,9 +304,21 @@ export function DevPanel() {
                         title: t("dev.confirmCleanOneTitle", {
                           label: cacheLabel(c),
                         }),
-                        body: c.command
-                          ? t("dev.confirmCleanOneBodyCmd", { cmd: c.command })
-                          : t("dev.confirmCleanOneBodyManual"),
+                        body: (
+                          <div className="space-y-2">
+                            <p>
+                              {c.command
+                                ? t("dev.confirmCleanOneBodyCmd", { cmd: c.command })
+                                : t("dev.confirmCleanOneBodyManual")}
+                            </p>
+                            {SENSITIVE.has(c.id) && (
+                              <p className="flex items-start gap-1.5 text-xs text-amber">
+                                <TriangleAlert size={13} className="mt-0.5 shrink-0" />
+                                {t("dev.sensitiveWarn")}
+                              </p>
+                            )}
+                          </div>
+                        ),
                         danger: true,
                         onYes: () => {
                           setConfirm(null);

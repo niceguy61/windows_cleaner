@@ -76,7 +76,9 @@ Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다
 - **정리 이력** (SQLite) — 고스트 퇴치·캐시 정리·취약점 패치·Docker 정리 자동 기록
 
 ### 🤖 AI 해설 · 🌐 한/영
-- NVIDIA NIM(OpenAI 호환)로 각 고스트가 무엇/왜 남았는지/지워도 되는지 자연어 설명
+- 각 고스트가 무엇/왜 남았는지/지워도 되는지 자연어 설명
+- **설정 → AI(LLM)에서 Base URL·API Key·모델을 직접 입력** (OpenAI 호환 엔드포인트면 무엇이든 — NVIDIA/OpenAI/로컬 등)
+- NVIDIA 키 발급 가이드 내장 (`build.nvidia.com`)
 - 전체 UI 한국어/영어 전환
 
 ## 기술 스택
@@ -90,7 +92,7 @@ Windows 사용자 프로필에는 앱을 지운 뒤에도 찌꺼기가 쌓인다
 **[Releases](../../releases)** 에서 MSI를 받아 설치:
 
 ```
-GhostBuster_0.1.0_x64_ko-KR.msi
+GhostBuster_0.1.2_x64_ko-KR.msi
 ```
 
 ## 빌드

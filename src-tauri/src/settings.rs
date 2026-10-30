@@ -11,10 +11,36 @@ pub struct Settings {
     pub scan_roots: Vec<String>,
     #[serde(default = "default_language")]
     pub language: String,
+    #[serde(default = "default_llm_base")]
+    pub llm_base_url: String,
+    #[serde(default)]
+    pub llm_api_key: String,
+    #[serde(default = "default_llm_model")]
+    pub llm_model: String,
+    #[serde(default = "default_llm_temp")]
+    pub llm_temperature: f32,
+    #[serde(default = "default_llm_maxtok")]
+    pub llm_max_tokens: u32,
 }
 
 fn default_threshold() -> u64 {
     100
+}
+
+fn default_llm_base() -> String {
+    "https://integrate.api.nvidia.com/v1".to_string()
+}
+
+fn default_llm_model() -> String {
+    "z-ai/glm-5.3-flash".to_string()
+}
+
+fn default_llm_temp() -> f32 {
+    0.3
+}
+
+fn default_llm_maxtok() -> u32 {
+    2560
 }
 
 fn default_language() -> String {
@@ -28,6 +54,11 @@ impl Default for Settings {
             large_file_threshold_mb: 100,
             scan_roots: Vec::new(),
             language: "ko".to_string(),
+            llm_base_url: default_llm_base(),
+            llm_api_key: String::new(),
+            llm_model: default_llm_model(),
+            llm_temperature: default_llm_temp(),
+            llm_max_tokens: default_llm_maxtok(),
         }
     }
 }

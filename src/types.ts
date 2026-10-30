@@ -71,6 +71,11 @@ export interface Settings {
   large_file_threshold_mb: number;
   scan_roots: string[];
   language: string;
+  llm_base_url: string;
+  llm_api_key: string;
+  llm_model: string;
+  llm_temperature: number;
+  llm_max_tokens: number;
 }
 
 export interface ThreatResult {

@@ -44,6 +44,7 @@ pub fn run() {
             commands::set_threshold,
             commands::set_scan_roots,
             commands::set_language,
+            commands::set_llm,
             commands::defender_available,
             commands::virus_scan,
             commands::cve_scan,

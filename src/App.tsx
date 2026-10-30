@@ -305,6 +305,15 @@ export default function App() {
     { id: "scan-start", label: t("nav.exorcise"), icon: <Ghost size={16} />, run: () => startScan() },
   ];
 
+  const onSetLlm = async (baseUrl: string, apiKey: string, model: string) => {
+    try {
+      setAppSettings(await api.setLlm(baseUrl, apiKey, model));
+      showToast(t("set.ai.saved"));
+    } catch (e) {
+      showToast(String(e));
+    }
+  };
+
   const totalSize = ghosts.reduce((s, g) => s + g.size, 0);
   const selectedSize = selectedGhosts.reduce((s, g) => s + g.size, 0);
 
@@ -368,6 +377,7 @@ export default function App() {
             onSetThreshold={onSetThreshold}
             onSetRoots={onSetRoots}
             onSetLanguage={onSetLanguage}
+            onSetLlm={onSetLlm}
           />
         ) : (
           <AnimatePresence mode="wait">

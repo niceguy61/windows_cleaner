@@ -390,6 +390,28 @@ pub fn set_scan_roots(roots: Vec<String>) -> Result<crate::settings::Settings, S
 }
 
 #[tauri::command]
+pub fn set_llm(
+    base_url: String,
+    api_key: String,
+    model: String,
+    temperature: Option<f32>,
+    max_tokens: Option<u32>,
+) -> Result<crate::settings::Settings, String> {
+    let mut s = crate::settings::load();
+    s.llm_base_url = base_url;
+    s.llm_api_key = api_key;
+    s.llm_model = model;
+    if let Some(t) = temperature {
+        s.llm_temperature = t;
+    }
+    if let Some(m) = max_tokens {
+        s.llm_max_tokens = m;
+    }
+    crate::settings::save(&s)?;
+    Ok(s)
+}
+
+#[tauri::command]
 pub fn set_language(language: String) -> Result<crate::settings::Settings, String> {
     let mut s = crate::settings::load();
     s.language = if language == "en" { "en".to_string() } else { "ko".to_string() };

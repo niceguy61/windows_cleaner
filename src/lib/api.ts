@@ -76,6 +76,21 @@ export const api = {
   setLanguage: (language: string) =>
     invoke<Settings>("set_language", { language }),
 
+  setLlm: (
+    baseUrl: string,
+    apiKey: string,
+    model: string,
+    temperature?: number,
+    maxTokens?: number,
+  ) =>
+    invoke<Settings>("set_llm", {
+      baseUrl,
+      apiKey,
+      model,
+      temperature: temperature ?? null,
+      maxTokens: maxTokens ?? null,
+    }),
+
   defenderAvailable: () => invoke<boolean>("defender_available"),
 
   virusScan: (ids: string[], useDefender: boolean) =>

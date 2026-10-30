@@ -48,17 +48,36 @@ fn build_ghost_prompt(ghost: &Ghost) -> String {
 }
 
 async fn chat(system: &str, user: &str) -> Result<String, String> {
-    let api_key = std::env::var("NVIDIA_API_KEY")
-        .map_err(|_| "NVIDIA_API_KEY가 설정되어 있지 않습니다 (.env 확인)".to_string())?;
-    let base = env_or("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1");
-    let model = env_or("NVIDIA_MODEL", "z-ai/glm-5.3-flash");
+    let s = crate::settings::load();
+
+    let api_key = if !s.llm_api_key.trim().is_empty() {
+        s.llm_api_key.clone()
+    } else {
+        std::env::var("NVIDIA_API_KEY").map_err(|_| {
+            "AI API 키가 설정되어 있지 않습니다. 설정 → AI(LLM)에서 입력하세요.".to_string()
+        })?
+    };
+    let base = if !s.llm_base_url.trim().is_empty() {
+        s.llm_base_url.clone()
+    } else {
+        env_or("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1")
+    };
+    let model = if !s.llm_model.trim().is_empty() {
+        s.llm_model.clone()
+    } else {
+        env_or("NVIDIA_MODEL", "z-ai/glm-5.3-flash")
+    };
     let timeout_secs = env_or("NVIDIA_TIMEOUT", "120").parse::<u64>().unwrap_or(120);
-    let temperature = env_or("NVIDIA_TEMPERATURE", "0.3")
-        .parse::<f64>()
-        .unwrap_or(0.3);
-    let max_tokens = env_or("NVIDIA_MAXTOKEN", "2560")
-        .parse::<u32>()
-        .unwrap_or(2560);
+    let temperature = if s.llm_temperature > 0.0 {
+        s.llm_temperature as f64
+    } else {
+        env_or("NVIDIA_TEMPERATURE", "0.3").parse::<f64>().unwrap_or(0.3)
+    };
+    let max_tokens = if s.llm_max_tokens > 0 {
+        s.llm_max_tokens
+    } else {
+        env_or("NVIDIA_MAXTOKEN", "2560").parse::<u32>().unwrap_or(2560)
+    };
 
     let url = format!("{}/chat/completions", base.trim_end_matches('/'));
 

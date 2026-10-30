@@ -82,6 +82,10 @@ pub fn orphan_appdata(
     exclusions: &[String],
     lang: &str,
 ) -> Vec<Ghost> {
+    // 레지스트리 인벤토리가 없는 플랫폼(macOS 등)에서는 고아 판정이 불가하므로 건너뜀
+    if !crate::scanner::inventory::supports_inventory() {
+        return Vec::new();
+    }
     let mut roots: Vec<PathBuf> = Vec::new();
     if let Some(p) = dirs::data_local_dir() {
         roots.push(p.clone());

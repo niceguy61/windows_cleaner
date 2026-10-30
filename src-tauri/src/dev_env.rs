@@ -162,8 +162,7 @@ pub fn clean(id: &str) -> Result<String, String> {
     };
     let command = command.ok_or_else(|| "이 캐시는 자동 정리를 지원하지 않습니다. 직접 삭제하세요.".to_string())?;
 
-    let output = std::process::Command::new("cmd")
-        .args(["/C", command])
+    let output = crate::shell::shell(command)
         .output()
         .map_err(|e| format!("실행 실패: {e}"))?;
 

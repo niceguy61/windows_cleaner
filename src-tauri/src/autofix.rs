@@ -2,12 +2,6 @@ use crate::lang::tr;
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
-use std::process::Command;
-
-#[cfg(windows)]
-use std::os::windows::process::CommandExt;
-#[cfg(windows)]
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Serialize)]
 pub struct FixChange {
@@ -31,11 +25,7 @@ pub struct FixReport {
 }
 
 fn run(dir: &Path, cmd: &str) -> (bool, String) {
-    let mut c = Command::new("cmd");
-    c.args(["/C", cmd]).current_dir(dir);
-    #[cfg(windows)]
-    c.creation_flags(CREATE_NO_WINDOW);
-    match c.output() {
+    match crate::shell::shell(cmd).current_dir(dir).output() {
         Ok(o) => {
             let mut t = String::from_utf8_lossy(&o.stdout).to_string();
             let e = String::from_utf8_lossy(&o.stderr);
@@ -50,11 +40,10 @@ fn run(dir: &Path, cmd: &str) -> (bool, String) {
 }
 
 fn command_exists(bin: &str) -> bool {
-    let mut c = Command::new("cmd");
-    c.args(["/C", &format!("{bin} --version")]);
-    #[cfg(windows)]
-    c.creation_flags(CREATE_NO_WINDOW);
-    c.output().map(|o| o.status.success()).unwrap_or(false)
+    crate::shell::shell(&format!("{bin} --version"))
+        .output()
+        .map(|o| o.status.success())
+        .unwrap_or(false)
 }
 
 fn clean_spec(v: &str) -> String {

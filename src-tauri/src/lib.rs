@@ -14,6 +14,7 @@ mod osv;
 mod safety;
 mod scanner;
 mod settings;
+mod shell;
 mod system;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

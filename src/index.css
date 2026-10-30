@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-void: #070810;
+  --color-bg: #0b0d16;
+  --color-panel: #141826;
+  --color-panel2: #1b2133;
+  --color-line: #262d42;
+
+  --color-ink: #eaeefb;
+  --color-muted: #9aa4c0;
+  --color-faint: #5c6580;
+
+  --color-gb: #ff2d55;
+  --color-gbdark: #c81e42;
+  --color-proton: #38bdf8;
+  --color-amber: #fbbf24;
+  --color-safe: #34d399;
+  --color-danger: #f87171;
+
+  --font-sans: "Pretendard Variable", "Pretendard", "Segoe UI Variable",
+    "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+* {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overflow: hidden;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a3350;
+  border-radius: 999px;
+  border: 2px solid var(--color-bg);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3a4766;
+}
+
+@keyframes aura-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}

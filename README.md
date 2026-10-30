@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="src-tauri/icons/128x128.png" width="96" alt="GhostBuster" />
+  <img src="docs/banner.png" width="920" alt="GhostBuster" />
 </p>
 
-<h1 align="center">👻 GhostBuster</h1>
+<h1 align="center">GhostBuster</h1>
 
 <p align="center">
   지운 뒤에도 <b>망령처럼</b> 남은 잔여 파일·폴더를 찾아 <b>퇴치</b>하고,<br/>
